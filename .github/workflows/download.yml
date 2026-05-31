@@ -3,6 +3,9 @@ name: Download YouTube Videos
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   download:
     runs-on: ubuntu-latest
@@ -31,16 +34,14 @@ jobs:
         run: |
           zip -r downloads.zip downloads
 
-      - name: Upload ZIP
-        uses: actions/upload-artifact@v4
-        with:
-          name: downloads
-          path: downloads.zip
-
-      - name: Show Download Page
+      - name: Create Release Tag
+        id: tag
         run: |
-          echo ""
-          echo "========================================"
-          echo "DOWNLOAD LINK:"
-          echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          echo "========================================"
+          TAG=release-$(date +'%Y%m%d-%H%M%S')
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          files: downloads.zip
