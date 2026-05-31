@@ -1,0 +1,46 @@
+name: Download YouTube Videos
+
+on:
+  workflow_dispatch:
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install yt-dlp
+        run: |
+          python -m pip install --upgrade pip
+          pip install yt-dlp
+
+      - name: Download videos
+        run: |
+          mkdir -p downloads
+
+          while read url; do
+            yt-dlp \
+              -f "bestvideo+bestaudio/best" \
+              --merge-output-format mp4 \
+              -o "downloads/%(title)s.%(ext)s" \
+              "$url"
+          done < urls.txt
+
+      - name: Create ZIP
+        run: |
+          zip -r downloads.zip downloads
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: downloads
+          path: downloads.zip
+
+      - name: Show Download Page
+        run: |
+          echo ""
+          echo "========================================"
+          echo "DOWNLOAD LINK:"
+          echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          echo "========================================"
